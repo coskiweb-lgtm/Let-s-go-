@@ -1,0 +1,96 @@
+// ================= GAME MODE =================
+let player = {
+    x: window.innerWidth / 2,
+    y: window.innerHeight - 120,
+    size: 40,
+    speed: 8
+};
+
+let items = [];
+let score = 0;
+let gameOver = false;
+
+function spawnItem() {
+    items.push({
+        x: Math.random() * window.innerWidth,
+        y: -20,
+        type: Math.random() > 0.5 ? '🍄' : '🍩',
+        speed: Math.random() * 3 + 2
+    });
+}
+
+function drawGame(ctx, canvas) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // Draw player
+    ctx.font = "40px serif";
+    ctx.fillText("🧑‍🚀", player.x, player.y);
+
+    // Draw items
+    items.forEach((item, index) => {
+        ctx.fillText(item.type, item.x, item.y);
+        item.y += item.speed;
+
+        // Collision
+        if (
+            item.x < player.x + player.size &&
+            item.x + 30 > player.x &&
+            item.y < player.y + player.size &&
+            item.y + 30 > player.y
+        ) {
+            if (item.type === '🍄') score += 10;
+            else score -= 5;
+
+            items.splice(index, 1);
+        }
+
+        // Remove off screen
+        if (item.y > canvas.height) items.splice(index, 1);
+    });
+
+    // Score
+    ctx.fillStyle = "white";
+    ctx.font = "20px monospace";
+    ctx.fillText("Score: " + score, 20, 40);
+
+    if (score < 0) {
+        gameOver = true;
+        ctx.fillText("GAME OVER 💀", canvas.width / 2 - 80, canvas.height / 2);
+    }
+}
+
+// ================= CONTROLS =================
+document.addEventListener('keydown', (e) => {
+    if (gameOver) return;
+
+    if (e.key === 'ArrowLeft') player.x -= player.speed;
+    if (e.key === 'ArrowRight') player.x += player.speed;
+    if (e.key === 'ArrowUp') player.y -= player.speed;
+    if (e.key === 'ArrowDown') player.y += player.speed;
+});
+
+// ================= MAIN LOOP =================
+function startGame() {
+    const canvas = document.getElementById('particlefield');
+    const ctx = canvas.getContext('2d');
+
+    function resize() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    setInterval(spawnItem, 800);
+
+    function loop() {
+        if (!gameOver) {
+            drawGame(ctx, canvas);
+            requestAnimationFrame(loop);
+        }
+    }
+
+    loop();
+}
+
+startGame();
